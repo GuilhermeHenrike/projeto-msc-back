@@ -31,7 +31,8 @@ class AlbumService:
                     "deezer_id": album["id"],
                     "titulo": album.get("title", ""),
                     "artista": album.get("artist", {}).get("name", ""),
-                    "capa_url": album.get("cover_medium", "")
+                    "capa_url": album.get("cover_medium", ""),
+                    "url": album.get("link", "")
                 }
                 for album in dados
             ]
