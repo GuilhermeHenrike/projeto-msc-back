@@ -174,7 +174,7 @@ class SenhaService:
                             font-size: 12px;
                             color: #666666;
                         ">
-                            © 2026 Yrplace. Todos os direitos reservados.
+                            © 2026 Yrplace.
                         </p>
 
                         <p style="
