@@ -56,7 +56,9 @@ def create_app():
         app,
         origins=[
             "http://localhost:5173",
-            "https://yrplace-git-deploy-wanderxrs.vercel.app"
+            "https://yrplace-ecru.vercel.app",
+            "https://yrplace-git-deploy-wanderxrs.vercel.app",
+            "https://yrplace-ht9g53pb5-wanderxrs.vercel.app"
         ],
         supports_credentials=True
     )
