@@ -1,6 +1,5 @@
 
 from flask import request, session
-from mysql.connector.errors import IntegrityError
 import cloudinary.uploader
 
 
@@ -26,15 +25,12 @@ def comunidadeController(app, comunidadeService):
 
         usuario_id = session["user.id"]
 
-        try:
-            comunidadeService.criarComunidade(
-                nome, genero, usuario_id, descricao, imagem_url
-            )
+        comunidadeService.criarComunidade(
+            nome, genero, usuario_id, descricao, imagem_url
+        )
 
-            return {"mensagem": "Comunidade criada com sucesso"}, 201
+        return {"mensagem": "Comunidade criada com sucesso"}, 201
 
-        except IntegrityError:
-            return {"erro": "Já existe uma comunidade com esse nome"}, 409
 
     # ATUALIZAR COMUNIDADE
 
@@ -68,6 +64,7 @@ def comunidadeController(app, comunidadeService):
 
         return {"mensagem": "Comunidade atualizada com sucesso"}, 200
 
+
     # APAGAR COMUNIDADE
 
     @app.route("/comunidade/<int:id>", methods=["DELETE"])
@@ -88,6 +85,7 @@ def comunidadeController(app, comunidadeService):
 
         return "", 204
 
+
     # COMUNIDADES DISPONÍVEIS
 
     @app.route("/buscarComunidadesDisponiveis", methods=["GET"])
@@ -99,6 +97,22 @@ def comunidadeController(app, comunidadeService):
         usuario_id = session["user.id"]
 
         return comunidadeService.listarComunidadesNaoParticipa(usuario_id)
+
+
+    # COMUNIDADES QUE O USUARIO É DONO
+    
+    @app.route("/minhasComunidades", methods=["GET"])
+    def minhasComunidades():
+
+        if "user.id" not in session:
+            return {"erro": "Não autenticado"}, 401
+
+        usuario_id = session["user.id"]
+
+        comunidades = comunidadeService.listarComunidadesDoCriador(usuario_id)
+
+        return comunidades
+
 
     # BUSCAR UMA COMUNIDADE PELO ID
 
@@ -116,20 +130,19 @@ def comunidadeController(app, comunidadeService):
             return {"erro": "Comunidade não encontrada"}, 404
 
         comunidade["participando"] = comunidadeService.usuarioParticipa(
-            usuario_id,
-            comunidade_id
+            usuario_id, comunidade_id
         )
 
         comunidade["eh_criador"] = (
             int(usuario_id) == int(comunidade["criador_id"])
         )
 
-        # Quantidade de membros
         comunidade["total_membros"] = comunidadeService.contarMembros(
             comunidade_id
         )
 
         return comunidade
+
 
     # COMUNIDADES DO USUÁRIO
 
@@ -143,6 +156,7 @@ def comunidadeController(app, comunidadeService):
 
         return comunidadeService.listarTodasComunidadesDoUsuario(usuario_id)
 
+
     # FILTRAR POR GÊNERO
 
     @app.route("/filtroGeneroComunidade/<string:genero>", methods=["GET"])
@@ -152,6 +166,7 @@ def comunidadeController(app, comunidadeService):
             return {"erro": "Não autenticado"}, 401
 
         return comunidadeService.filtroComunidadesPorGenero(genero)
+
 
     # ENTRAR NA COMUNIDADE
 
@@ -163,15 +178,33 @@ def comunidadeController(app, comunidadeService):
 
         usuario_id = session["user.id"]
 
-        entrou = comunidadeService.entrarComunidade(
+        resultado = comunidadeService.entrarComunidade(
             usuario_id,
             comunidade_id
         )
 
-        if not entrou:
-            return {"erro": "Você já participa desta comunidade"}, 409
+        if resultado == "COMUNIDADE_NAO_ENCONTRADA":
+            return {"erro": "Comunidade não encontrada"}, 404
 
-        return {"mensagem": "Entrou na comunidade com sucesso"}, 200
+        if resultado == "USUARIO_BLOQUEADO":
+            return {
+                "erro": "Você foi bloqueado pelo criador desta comunidade"
+            }, 403
+
+        if resultado == "JA_PARTICIPA":
+            return {
+                "erro": "Você já participa desta comunidade"
+            }, 409
+
+        if resultado != "SUCESSO":
+            return {
+                "erro": "Não foi possível entrar na comunidade"
+            }, 500
+
+        return {
+            "mensagem": "Entrou na comunidade com sucesso"
+        }, 200
+
 
     # SAIR DA COMUNIDADE
 
@@ -195,6 +228,7 @@ def comunidadeController(app, comunidadeService):
 
         return {"mensagem": "Saiu da comunidade com sucesso"}, 200
 
+
     # PESQUISAR COMUNIDADES PELO NOME
 
     @app.route("/buscarComunidades", methods=["GET"])
@@ -214,7 +248,8 @@ def comunidadeController(app, comunidadeService):
 
         return comunidades
 
-# BUSCAR COMUNIDADES DE UM USUÁRIO PELO ID
+
+    # BUSCAR COMUNIDADES DE UM USUÁRIO PELO ID
 
     @app.route("/comunidadesUsuario/<int:usuario_id>", methods=["GET"])
     def comunidadesUsuario(usuario_id):
@@ -232,3 +267,132 @@ def comunidadeController(app, comunidadeService):
             )
 
         return comunidades, 200
+
+
+    # BLOQUEAR PARTICIPANTE
+
+    @app.route(
+        "/comunidade/<int:comunidade_id>/bloquear/<int:usuario_id>",
+        methods=["POST"]
+    )
+    def bloquearParticipante(comunidade_id, usuario_id):
+
+        if "user.id" not in session:
+            return {"erro": "Não autenticado"}, 401
+
+        criador_id = int(session["user.id"])
+
+        comunidade = comunidadeService.listarComunidade(comunidade_id)
+
+        if comunidade is None:
+            return {"erro": "Comunidade não encontrada"}, 404
+
+        if criador_id != int(comunidade["criador_id"]):
+            return {
+                "erro": "Somente o criador pode bloquear participantes"
+            }, 403
+
+        if criador_id == usuario_id:
+            return {"erro": "Você não pode bloquear a si mesmo"}, 400
+
+        if comunidadeService.usuarioBloqueado(usuario_id, comunidade_id):
+            return {"erro": "Este usuário já está bloqueado"}, 409
+
+        bloqueado = comunidadeService.bloquearUsuario(
+            comunidade_id,
+            usuario_id,
+            criador_id
+        )
+
+        if not bloqueado:
+            return {
+                "erro": "Usuário não participa desta comunidade"
+            }, 400
+
+        return {"mensagem": "Usuário bloqueado com sucesso"}, 200
+
+
+    # DESBLOQUEAR PARTICIPANTE
+
+    @app.route(
+        "/comunidade/<int:comunidade_id>/desbloquear/<int:usuario_id>",
+        methods=["DELETE"]
+    )
+    def desbloquearParticipante(comunidade_id, usuario_id):
+
+        if "user.id" not in session:
+            return {"erro": "Não autenticado"}, 401
+
+        criador_id = int(session["user.id"])
+
+        comunidade = comunidadeService.listarComunidade(comunidade_id)
+
+        if comunidade is None:
+            return {"erro": "Comunidade não encontrada"}, 404
+
+        if criador_id != int(comunidade["criador_id"]):
+            return {
+                "erro": "Somente o criador pode desbloquear participantes"
+            }, 403
+
+        desbloqueado = comunidadeService.desbloquearUsuario(
+            comunidade_id,
+            usuario_id
+        )
+
+        if not desbloqueado:
+            return {"erro": "Usuário não está bloqueado"}, 404
+
+        return {"mensagem": "Usuário desbloqueado com sucesso"}, 200
+
+
+    # LISTAR USUÁRIOS BLOQUEADOS
+
+    @app.route(
+        "/comunidade/<int:comunidade_id>/bloqueados",
+        methods=["GET"]
+    )
+    def listarBloqueados(comunidade_id):
+
+        if "user.id" not in session:
+            return {"erro": "Não autenticado"}, 401
+
+        comunidade = comunidadeService.listarComunidade(comunidade_id)
+
+        if comunidade is None:
+            return {"erro": "Comunidade não encontrada"}, 404
+
+        if int(session["user.id"]) != int(comunidade["criador_id"]):
+            return {"erro": "Não autorizado"}, 403
+
+        return comunidadeService.listarUsuariosBloqueados(
+            comunidade_id
+        ), 200
+
+
+    # LISTAR PARTICIPANTES DA COMUNIDADE
+
+    @app.route(
+        "/comunidade/<int:comunidade_id>/participantes",
+        methods=["GET"]
+    )
+    def listarParticipantes(comunidade_id):
+
+        if "user.id" not in session:
+            return {"erro": "Não autenticado"}, 401
+
+        comunidade = comunidadeService.listarComunidade(comunidade_id)
+
+        if comunidade is None:
+            return {"erro": "Comunidade não encontrada"}, 404
+
+        if int(session["user.id"]) != int(comunidade["criador_id"]):
+            return {
+                "erro": "Somente o criador pode visualizar os participantes"
+            }, 403
+
+        participantes = comunidadeService.listarParticipantes(
+            comunidade_id
+        )
+
+        return participantes, 200

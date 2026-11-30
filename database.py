@@ -1,9 +1,19 @@
-import mysql.connector
+import os
+import psycopg
+from psycopg.rows import dict_row
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def conectar():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="ny2005ny", ## TUA SENHA
-        database="music_hub"
+
+    database_url = os.getenv("DATABASE_URL")
+
+    if not database_url:
+        raise RuntimeError("DATABASE_URL não configurada!")
+
+    return psycopg.connect(
+        database_url,
+        row_factory=dict_row,
+        connect_timeout=10
     )

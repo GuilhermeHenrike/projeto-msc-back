@@ -3,59 +3,58 @@ from database import conectar
 class AuthRepository:
 
     def salvarUser(self, user):
-
         conexao = conectar()
-        cursor = conexao.cursor()
 
-        sql = """
-            INSERT INTO usuarios(nome, email, senha_hash)
-            VALUES (%s, %s, %s)
-        """
+        try:
+            with conexao.cursor() as cursor:
+                cursor.execute("""
+                    INSERT INTO usuarios(nome, email, senha_hash)
+                    VALUES (%s, %s, %s)
+                    RETURNING id
+                """, (user.nome, user.email, user.senha_hash))
 
-        cursor.execute(sql, (user.nome, user.email, user.senha_hash))
-        conexao.commit()
+                user.id = cursor.fetchone()["id"]
 
-        user.id = cursor.lastrowid
+            conexao.commit()
+            return user
 
-        conexao.close()
-        cursor.close()
+        except Exception:
+            conexao.rollback()
+            raise
 
-        return user
+        finally:
+            conexao.close()
+
 
     def procurarEmail(self, email):
-
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
 
-        sql = """
-            SELECT id, nome, email, senha_hash, foto_url
-            FROM usuarios
-            WHERE email = %s
-        """
+        try:
+            with conexao.cursor() as cursor:
+                cursor.execute("""
+                    SELECT id, nome, email, senha_hash, foto_url
+                    FROM usuarios
+                    WHERE email = %s
+                """, (email,))
 
-        cursor.execute(sql, (email,))
-        resultado = cursor.fetchone()
+                return cursor.fetchone()
 
-        conexao.close()
-        cursor.close()
+        finally:
+            conexao.close()
 
-        return resultado
 
     def procurarNome(self, nome):
-
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
 
-        sql = """
-            SELECT id, nome, email, senha_hash
-            FROM usuarios
-            WHERE nome = %s
-        """
+        try:
+            with conexao.cursor() as cursor:
+                cursor.execute("""
+                    SELECT id, nome, email, senha_hash
+                    FROM usuarios
+                    WHERE nome = %s
+                """, (nome,))
 
-        cursor.execute(sql, (nome,))
-        resultado = cursor.fetchone()
+                return cursor.fetchone()
 
-        conexao.close()
-        cursor.close()
-
-        return resultado
+        finally:
+            conexao.close()

@@ -1,9 +1,9 @@
-
 import os
 from dotenv import load_dotenv
-from flask import Flask, render_template, session, redirect
+from flask import Flask, session
 from flask_mail import Mail
 import cloudinary
+from flask_cors import CORS
 
 # Repositories
 from app.repositories.authRepository import AuthRepository
@@ -17,6 +17,7 @@ from app.repositories.albumRepository import AlbumRepository
 from app.repositories.albumSalvoRepository import AlbumSalvoRepository
 from app.repositories.avaliacaoRepository import AvaliacaoRepository
 from app.repositories.composicaoRepository import ComposicaoRepository
+from app.repositories.notificacaoRepository import NotificacaoRepository
 
 # Services
 from app.services.authService import AuthService
@@ -30,8 +31,7 @@ from app.services.albumService import AlbumService
 from app.services.avaliacaoService import AvaliacaoService
 from app.services.composicaoService import ComposicaoService
 from app.services.artistasService import ArtistasService
-
-from flask_cors import CORS
+from app.services.notificacaoService import NotificacaoService
 
 # Controllers
 from app.controllers.authController import authController
@@ -45,6 +45,7 @@ from app.controllers.albumController import albumController
 from app.controllers.avaliacaoController import avaliacaoController
 from app.controllers.composicaoController import composicaoController
 from app.controllers.artistasController import artistasController
+from app.controllers.notificacaoController import notificacaoController
 
 
 def create_app():
@@ -53,7 +54,12 @@ def create_app():
 
     CORS(
         app,
-        origins=["http://localhost:5173"],
+        origins=[
+            "http://localhost:5173",
+            "https://yrplace-ecru.vercel.app",
+            "https://yrplace-git-deploy-wanderxrs.vercel.app",
+            "https://yrplace-ht9g53pb5-wanderxrs.vercel.app"
+        ],
         supports_credentials=True
     )
 
@@ -67,13 +73,17 @@ def create_app():
     )
 
     mail = Mail()
-    app.config["SECRET_KEY"] = "aaa"
-    app.config["MAIL_SERVER"] = "smtp.gmail.com"
-    app.config["MAIL_PORT"] = 587
-    app.config["MAIL_USE_TLS"] = True
-    app.config["MAIL_USERNAME"] = "nyedsomwander@gmail.com"
-    app.config["MAIL_PASSWORD"] = "kjes ebpr hoxp ertu"
-    app.config["MAIL_DEFAULT_SENDER"] = "nyedsomwander@gmail.com"
+
+    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+    app.config["SESSION_COOKIE_SAMESITE"] = "None"
+    app.config["SESSION_COOKIE_SECURE"] = True
+
+    app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
+    app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT") or "587")
+    app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "True").lower() == "true"
+    app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
+    app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+    app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_DEFAULT_SENDER")
 
     mail.init_app(app)
 
@@ -92,6 +102,7 @@ def create_app():
     repoAlbumSalvo = AlbumSalvoRepository()
     repoAvaliacao = AvaliacaoRepository()
     repoComposicao = ComposicaoRepository()
+    repoNotificacao = NotificacaoRepository()
 
     # =========================
     # SERVICES
@@ -102,11 +113,12 @@ def create_app():
     publicacaoService = PublicacaoService(repoPublicacao, repoComunidade)
     comentarioService = ComentarioService(comentarioRepository)
     curtidaService = CurtidaService(curtidaRepository)
-    senhaService = SenhaService(repoSenha, repoAuth, mail)
+    senhaService = SenhaService(repoSenha, repoAuth)
     albumService = AlbumService(repoAlbum, repoAlbumSalvo)
     avaliacaoService = AvaliacaoService(repoAvaliacao)
     perfilService = PerfilService(repoPerfil, avaliacaoService)
     composicaoService = ComposicaoService(repoComposicao)
+    notificacaoService = NotificacaoService(repoNotificacao)
 
     # =========================
     # CONTROLLERS
@@ -116,12 +128,13 @@ def create_app():
     comunidadeController(app, comunidadeService)
     perfilController(app, perfilService)
     publicacaoController(app, publicacaoService)
-    comentarioController(app, comentarioService)
-    curtidaController(app, curtidaService)
     senhaController(app, senhaService)
     albumController(app, albumService)
     avaliacaoController(app, avaliacaoService)
     composicaoController(app, composicaoService)
+    comentarioController(app, comentarioService, notificacaoService)
+    curtidaController(app, curtidaService, notificacaoService)
+    notificacaoController(app, notificacaoService)
 
     # =========================
     # ARTISTAS EM ALTA
@@ -129,82 +142,5 @@ def create_app():
 
     artistasService = ArtistasService()
     artistasController(app, artistasService)
-
-    @app.route("/")
-    def login():
-        return render_template("Login.html")
-
-    @app.route("/registro")
-    def registroPage():
-        return render_template("Registro.html")
-
-    @app.route("/home")
-    def homePage():
-
-        if "user.id" not in session:
-            return redirect("/")
-
-        usuario_id = session["user.id"]
-
-        comunidades = comunidadeService.listarTodasComunidadesDoUsuario(
-            usuario_id
-        )
-        publicacoes = publicacaoService.carregarPublicacao()
-
-        for publicacao in publicacoes:
-            publicacao["comentarios"] = comentarioService.carregarComentarios(
-                publicacao["id"]
-            )
-
-            publicacao["curtidas"] = curtidaService.contarCurtidas(
-                publicacao["id"]
-            )
-
-        return render_template(
-            "Home.html",
-            comunidades=comunidades,
-            publicacoes=publicacoes
-        )
-
-    @app.route("/enviar-codigo")
-    def envCod():
-        return render_template("env_cod.html")
-
-    @app.route("/confirmar-codigo")
-    def confCodPage():
-        return render_template("conf-cod.html")
-
-    @app.route("/validar-cod")
-    def validarCodePage():
-        return render_template("validar-cod.html")
-
-    @app.route("/mudar-senha")
-    def mudarSenhaPage():
-        return render_template("mudar-senha.html")
-
-    @app.route("/criar-publicao")
-    def criarPublicacaoPage():
-
-        if "user.id" not in session:
-            return redirect("/")
-
-        return render_template("publicacao.html")
-
-    @app.route("/entrarSairComunidade")
-    def entrarSair():
-
-        if "user.id" not in session:
-            return redirect("/")
-
-        usuario_id = session["user.id"]
-
-        comunidadesDisponiveis = (
-            comunidadeService.listarComunidadesNaoParticipa(usuario_id)
-        )
-
-        return render_template(
-            "entrarSairComunidade.html",
-            comunidades=comunidadesDisponiveis
-        )
 
     return app
