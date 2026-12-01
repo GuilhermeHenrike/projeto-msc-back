@@ -7,8 +7,6 @@ class ComunidadeService:
     def __init__(self, repoComunidade):
         self.repoComunidade = repoComunidade
 
-    # CRIAR COMUNIDADE
-
     def criarComunidade(self, nome, genero, criador_id, descricao, imagem_url):
         genero = genero.strip().lower()
 
@@ -17,8 +15,6 @@ class ComunidadeService:
         )
 
         return self.repoComunidade.salvarComunidade(novaComunidade)
-
-    # ATUALIZAR COMUNIDADE
 
     def atualizarComunidade(self, nome, genero, descricao, imagem_url, comunidade_id):
         genero = genero.strip().lower()
@@ -35,8 +31,6 @@ class ComunidadeService:
             comunidadeAtualizada, comunidade_id
         )
 
-    # APAGAR COMUNIDADE
-
     def apagarComunidade(self, comunidade_id):
         return self.repoComunidade.apagarComunidade(comunidade_id)
 
@@ -51,14 +45,10 @@ class ComunidadeService:
     def listarTodasComunidadesDoUsuario(self, usuario_id):
         return self.repoComunidade.todasComunidadesPorUsuario(usuario_id)
 
-    # FILTRO POR GÊNERO
-
     def filtroComunidadesPorGenero(self, genero):
         genero = genero.strip().lower()
 
         return self.repoComunidade.comunidadesPorGenero(genero)
-
-    # ENTRAR E SAIR DA COMUNIDADE
 
     def entrarComunidade(self, usuario_id, comunidade_id):
         return self.repoComunidade.entrarComunidade(
@@ -75,12 +65,8 @@ class ComunidadeService:
             usuario_id, comunidade_id
         )
 
-    # BUSCAR COMUNIDADES PELO NOME
-
     def buscarComunidades(self, nome):
         return self.repoComunidade.buscarComunidadesPorNome(nome)
-
-    # BUSCAR COMUNIDADES QUE O USUARIO É DONO
     
     def listarComunidadesDoCriador(self, usuario_id):
         return self.repoComunidade.listarComunidadesUserDono(usuario_id)
@@ -88,8 +74,6 @@ class ComunidadeService:
 
     def contarMembros(self, comunidade_id):
         return self.repoComunidade.contarMembros(comunidade_id)
-
-    # BLOQUEAR USUÁRIOS
 
     def bloquearUsuario(self, comunidade_id, usuario_id, criador_id):
         if usuario_id == criador_id:
@@ -101,15 +85,11 @@ class ComunidadeService:
             criador_id
         )
 
-    # DESBLOQUEAR USUÁRIOS
-
     def desbloquearUsuario(self, comunidade_id, usuario_id):
         return self.repoComunidade.desbloquearUsuario(
             comunidade_id,
             usuario_id
         )
-
-    # LISTAR USUÁRIOS BLOQUEADOS
 
     def listarUsuariosBloqueados(self, comunidade_id):
         return self.repoComunidade.listarUsuariosBloqueados(
@@ -121,8 +101,6 @@ class ComunidadeService:
             usuario_id,
             comunidade_id
         )
-
-    # LISTAR PARTICIPANTES
 
     def listarParticipantes(self, comunidade_id):
         return self.repoComunidade.listarParticipantes(comunidade_id)

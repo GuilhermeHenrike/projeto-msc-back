@@ -7,9 +7,7 @@ logger = logging.getLogger(__name__)
 
 def comentarioController(app, comentarioService, notificacaoService):
 
-    # =========================
     # LISTAR COMENTÁRIOS
-    # =========================
 
     @app.route("/comentarios/<int:publicacao_id>")
     def comentarios(publicacao_id):
@@ -30,9 +28,7 @@ def comentarioController(app, comentarioService, notificacaoService):
 
         return jsonify(comentarios), 200
 
-    # =========================
     # CRIAR COMENTÁRIO
-    # =========================
 
     @app.route("/comentario", methods=["POST"])
     def criarComentario():
@@ -95,9 +91,7 @@ def comentarioController(app, comentarioService, notificacaoService):
                 "erro": "Erro ao criar comentário"
             }), 500
 
-    # =========================
-    # EDITAR COMENTÁRIO
-    # =========================
+    # EDITAR COMENTARIO
 
     @app.route("/comentario/<int:id>", methods=["PUT"])
     def editarComentario(id):
@@ -143,9 +137,7 @@ def comentarioController(app, comentarioService, notificacaoService):
                 "erro": "Erro ao editar comentário"
             }), 500
 
-    # =========================
-    # APAGAR COMENTÁRIO.
-    # =========================
+    # APAGAR COMENTARIO
 
     @app.route("/comentario/<int:id>", methods=["DELETE"])
     def apagarComentario(id):

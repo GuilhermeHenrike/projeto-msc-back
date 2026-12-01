@@ -76,9 +76,7 @@ def create_app():
     app.config["SESSION_COOKIE_SAMESITE"] = "None"
     app.config["SESSION_COOKIE_SECURE"] = True
 
-    # =========================
     # REPOSITORIES
-    # =========================
 
     repoAuth = AuthRepository()
     repoComunidade = ComunidadeRepository()
@@ -93,9 +91,7 @@ def create_app():
     repoComposicao = ComposicaoRepository()
     repoNotificacao = NotificacaoRepository()
 
-    # =========================
     # SERVICES
-    # =========================
 
     authService = AuthService(repoAuth)
     comunidadeService = ComunidadeService(repoComunidade)
@@ -109,9 +105,7 @@ def create_app():
     composicaoService = ComposicaoService(repoComposicao)
     notificacaoService = NotificacaoService(repoNotificacao)
 
-    # =========================
     # CONTROLLERS
-    # =========================
 
     authController(app, authService)
     comunidadeController(app, comunidadeService)
@@ -125,9 +119,7 @@ def create_app():
     curtidaController(app, curtidaService, notificacaoService)
     notificacaoController(app, notificacaoService)
 
-    # =========================
     # ARTISTAS EM ALTA
-    # =========================
 
     artistasService = ArtistasService()
     artistasController(app, artistasService)
