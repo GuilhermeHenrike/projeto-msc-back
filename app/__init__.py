@@ -1,7 +1,7 @@
+
 import os
 from dotenv import load_dotenv
 from flask import Flask, session
-from flask_mail import Mail
 import cloudinary
 from flask_cors import CORS
 
@@ -52,6 +52,8 @@ def create_app():
 
     app = Flask(__name__)
 
+    load_dotenv()
+
     CORS(
         app,
         origins=[
@@ -63,8 +65,6 @@ def create_app():
         supports_credentials=True
     )
 
-    load_dotenv()
-
     cloudinary.config(
         cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
         api_key=os.getenv("CLOUDINARY_API_KEY"),
@@ -72,20 +72,9 @@ def create_app():
         secure=True
     )
 
-    mail = Mail()
-
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
     app.config["SESSION_COOKIE_SAMESITE"] = "None"
     app.config["SESSION_COOKIE_SECURE"] = True
-
-    app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
-    app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT") or "587")
-    app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "True").lower() == "true"
-    app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
-    app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
-    app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_DEFAULT_SENDER")
-
-    mail.init_app(app)
 
     # =========================
     # REPOSITORIES
